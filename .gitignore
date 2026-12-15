@@ -1,0 +1,36 @@
+# Private notes and personal documents (never commit)
+.private/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Data and training artifacts (large, regenerable)
+data/*
+!data/README.md
+runs/
+wandb/
+*.pt
+*.safetensors
+*.bin
+*.npy
+*.memmap
+
+# Profiler traces
+*.pt.trace.json
+traces/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
