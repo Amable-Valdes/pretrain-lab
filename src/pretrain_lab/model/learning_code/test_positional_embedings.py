@@ -11,10 +11,7 @@ embedding = emb(tokens)
 print(embedding)
 
 # ------ part 2 positional embedding
-position_embedding = nn.Embedding(
-    block_size,
-    embedding_dim
-)
+position_embedding = nn.Embedding(block_size, embedding_dim)
 
 positions = torch.arange(3)
 print(positions)

@@ -1,11 +1,9 @@
-import torch
 import torch.nn as nn
 
-class CustomSDPAAttention(nn.Module):
 
+class CustomSDPAAttention(nn.Module):
     def __init__(self):
         super().__init__()
 
     def forward(self, x):
         return "TODO"
-    

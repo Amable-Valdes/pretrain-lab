@@ -1,64 +1,82 @@
+from dataclasses import dataclass
+
 import torch
 import torch.nn as nn
 from torch import Tensor
 
-import tiktoken
 
-import string
-
-#@dataclass
+@dataclass
 class GPTConfig:
-    vocabulary_size: int = 50304   # GPT-2 vocab padded to a multiple of 64
-    block_size: int = 512     # Max context length
+    tokenizer_vocab_size: int = 50257
+    vocabulary_size: int = 50304  # GPT-2 vocab padded to a multiple of 64
+    context_length: int = 512  # Max context length. It is called too "Block size" because we use a "block" of tokens from the original text (not all the text, a block)
+    dimension_model: int = 384
     n_layer: int = 6
     n_head: int = 6
-    d_model: int = 384
     dropout: float = 0.0
 
-class CustomGPT(nn.Module):
 
-    def __init__(self, config: GPTConfig):
+class CustomGPT(nn.Module):
+    def __init__(self, config: GPTConfig | None = None):
         super().__init__()
 
-        self.config = config
-        
+        # config
+        if config is None:
+            self.config = GPTConfig()
+        else:
+            self.config = config
+
+        self.layer_semantic_meaning_embedding = nn.Embedding(
+            self.config.vocabulary_size, self.config.dimension_model
+        )
+
+        self.layer_positional_embedding = nn.Embedding(
+            self.config.context_length, self.config.dimension_model
+        )
+
         # TODO I will continue writing all the layers and the attention
-        
+
     def forward(self, idx: Tensor, targets: Tensor | None = None) -> tuple[Tensor, Tensor | None]:
-        # TODO
-        logics = None
-        return logics
+        input_tokens = idx  # Because i hate acronyms!!! like 'd', 'p', 'idx'. Is it so hard for mathematicians to write 'dimensions', 'probability', 'index'???
 
-class TextGenerator():
-    def __init__(self):
-        # Encoder init
-        self.text_encoder_decoder = tiktoken.get_encoding("gpt2")
-        self.vocab_size = self.text_encoder_decoder.n_vocab # gpt2 tiktoken encoder has a vocabulary size of 50257
-        print(f"vocab size: {self.vocab_size}")
-        self.special_token_end_of_text = self.text_encoder_decoder.eot_token # token 50256, <|endoftext|>, used to indicate end of documents
+        self.input_asserts(
+            input_tokens
+        )  # we check we have a Batch B, tokens T and valid context less than self.context_length
 
-        # Model
-        self.gpt = CustomGPT(GPTConfig)
+        # input_tokens = (batch, number_tokens)
 
-        # Others
-        self.max_size_output = 10000
+        embedding_semantic_meaning = self.layer_semantic_meaning_embedding(input_tokens)
+        # embedding_semantic_meaning = (batch, number_tokens, dimension_model)
 
-    def generate_text(self, input_text: string) -> string:
-        print(f"text input: {input_text}")
-            
-        tokens = self.text_encoder_decoder.encode_ordinary(input_text)
-        print(f"text input encoded as tokens: {tokens}")
-            
-        for iteration in range(self.max_size_output):
-            logits = self.gpt(tokens)
-            new_token = self.special_token_end_of_text #TODO decode logits, add token and repeat. Forn now i finish it like this, implement later
-            if new_token == self.special_token_end_of_text:
-                break
-            
-        output_text = self.text_encoder_decoder.decode(tokens) # TODO Concatenate the model next token prediction with the input. For now i left this placeholder
-        print(f"text output after model prediction of next token: {tokens}")
-        return output_text
+        _, number_tokens = input_tokens.shape
+        positions = torch.arange(number_tokens, device=input_tokens.device)
+        embedding_positional = self.layer_positional_embedding(positions)
+        # embedding_positional = (number_tokens, dimension_model)
+
+        final_embedding = embedding_semantic_meaning + embedding_positional
+        # final_embedding = (batch, number_tokens, dimension_model). This sum works by pytorch broadcasting in different dimmensions ([batch, number_tokens, dimension_model] + [number_tokens, dimension_model], broadcasting copy dimensions to sum it to the other dimension)
+
+        # TODO I will continue writing all the layers and the attention
+
+        logits = None
+        loss = None
+        return logits, loss
+
+    def input_asserts(self, input_tokens: Tensor):
+        if input_tokens.ndim != 2:
+            raise ValueError(f"Expected (batch, tokens), got shape {tuple(input_tokens.shape)}")
+        batch_size, num_tokens = input_tokens.shape
+        if num_tokens > self.config.context_length:
+            raise ValueError(
+                f"Sequence length {num_tokens} exceeds context_length {self.config.context_length}"
+            )
+
 
 if __name__ == "__main__":
-    my_gpt = TextGenerator()
-    my_gpt.generate_text("this text is")
+    my_gpt = CustomGPT()
+    my_gpt(
+        torch.tensor([
+            [1, 9, 5],
+            [7, 2, 5]
+        ])
+    )
